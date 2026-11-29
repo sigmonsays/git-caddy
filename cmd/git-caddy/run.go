@@ -36,6 +36,19 @@ func runRepositoryFile(opts *Options, configfile string, summary *RunSummary) er
 	}
 	log.Debugf("runRepositoryFile %s (dir:%s)", configfile, opts.Dir)
 
+	// if discover when running, collect all repositories
+	discovered, err := DiscoverRepos(opts.Dir)
+	if err == nil {
+		for _, repo := range discovered {
+			r := &gc.Repository{
+				Section: "discovered",
+				Name:    repo.Name,
+				Remote:  repo.Remote,
+			}
+			cfg.Repositories["discovered"] = append(cfg.Repositories["discovered"], r)
+		}
+	}
+
 	run := &CompiledRun{}
 	err = compileRepositoryFile(opts, cfg, configfile, summary, run)
 	if err != nil {

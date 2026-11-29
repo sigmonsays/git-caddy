@@ -64,6 +64,7 @@ func main() {
 		},
 	}
 	statusCmd.Flags().BoolP("json", "j", false, "output json")
+	statusCmd.Flags().BoolP("discover", "D", false, "discover repositories")
 	rootCmd.AddCommand(statusCmd)
 
 	var loopCmd = &cobra.Command{

@@ -26,6 +26,7 @@ func ReadOptions(cmd *cobra.Command, args []string) (*Options, error) {
 	opts.Pretend, _ = cmd.Flags().GetBool("pretend")
 	// only defined on some commands
 	opts.Json, _ = cmd.Flags().GetBool("json")
+	opts.Discover, _ = cmd.Flags().GetBool("discover")
 
 	if opts.Json {
 		cmdStdout = os.Stderr
