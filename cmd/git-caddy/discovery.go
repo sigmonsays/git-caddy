@@ -78,22 +78,20 @@ func findRemoteUrl(dir string) (string, error) {
 	}
 	return "", fmt.Errorf("Unable to find remote for %s", dir)
 }
-
-func doDiscovery(directory string) error {
-
+func DiscoverRepos(directory string) ([]*repository, error) {
+	repos := make([]*repository, 0)
 	// empty string means current directory
 	if directory == "" {
 		wd, err := os.Getwd()
 		if err != nil {
-			return err
+			return nil, err
 		}
 		directory = wd
 	}
 	names, err := os.ReadDir(directory)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	repos := make([]*repository, 0)
 	for _, name := range names {
 		if name.IsDir() == false {
 			continue
@@ -123,6 +121,17 @@ func doDiscovery(directory string) error {
 		repo.Remote = remote
 		repos = append(repos, repo)
 	}
+
+	return repos, nil
+}
+
+func doDiscovery(directory string) error {
+
+	repos, err := DiscoverRepos(directory)
+	if err != nil {
+		return err
+	}
+
 	cfg := &config{}
 	cfg.Repositories = make(map[string][]*repository, 0)
 	cfg.Repositories["discovered"] = repos
