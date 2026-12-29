@@ -64,21 +64,25 @@ func (me *ProcessRepositories) Run() error {
 	wg.Wait()
 
 	// output table
+	results := me.summary.Results
+	if me.Opts.DirtyOnly {
+		results = filterDirtyResults(results)
+	}
 	switch {
 	case me.Opts.StatusOnly && me.Opts.Json:
-		err := renderStatusJson(me.summary.Results)
+		err := renderStatusJson(results)
 		if err != nil {
 			return err
 		}
 	case me.Opts.StatusOnly:
-		renderStatusTable(me.summary.Results)
+		renderStatusTable(results)
 	case me.Opts.Json:
-		err := renderRunJson(me.summary.Results)
+		err := renderRunJson(results)
 		if err != nil {
 			return err
 		}
 	default:
-		renderRunTable(me.summary.Results)
+		renderRunTable(results)
 	}
 
 	// output any errors
@@ -176,6 +180,19 @@ func NewStatusRow(res *ProcessResult) *StatusRow {
 		}
 	}
 	return row
+}
+
+func filterDirtyResults(results []*ProcessResult) []*ProcessResult {
+	dirty := make([]*ProcessResult, 0)
+	for _, res := range results {
+		if res == nil {
+			continue
+		}
+		if res.Err != nil || (res.Exists && res.Status.IsDirty()) {
+			dirty = append(dirty, res)
+		}
+	}
+	return dirty
 }
 
 func renderStatusJson(results []*ProcessResult) error {
@@ -281,7 +298,7 @@ func ProcessRepo(jobid int, opts *Options, cfg *gc.Config, crepo *CompiledReposi
 		if repoExists == false {
 			return nil
 		}
-		res.Status, err = CollectRepoStatus(cfg, repo, destination)
+		res.Status, err = CollectRepoStatusWithFetch(cfg, repo, destination, opts.Fetch)
 		if err != nil {
 			return err
 		}

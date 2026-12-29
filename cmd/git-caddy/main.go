@@ -67,6 +67,31 @@ func main() {
 	statusCmd.Flags().BoolP("discover", "D", false, "discover repositories")
 	rootCmd.AddCommand(statusCmd)
 
+	var dirtyCmd = &cobra.Command{
+		Use:   "dirty",
+		Short: "find dirty repositories in config file",
+		Run: func(cmd *cobra.Command, args []string) {
+			summary := NewRunSummary()
+			summary.Start()
+			defer FinishSummary(summary)
+			opts, err := ReadOptions(cmd, args)
+			if err != nil {
+				ExitError("ReadOptions: %s", err)
+			}
+			opts.StatusOnly = true
+			opts.DirtyOnly = true
+
+			if gc.FileExists(opts.ConfigFile) {
+				err := runRepositoryFile(opts, opts.ConfigFile, summary)
+				ExitIfError(err, "dirty %s: %s", opts.ConfigFile, err)
+			}
+		},
+	}
+	dirtyCmd.Flags().BoolP("json", "j", false, "output json")
+	dirtyCmd.Flags().BoolP("discover", "D", false, "discover repositories")
+	dirtyCmd.Flags().BoolP("fetch", "f", false, "fetch remotes before checking upstream status")
+	rootCmd.AddCommand(dirtyCmd)
+
 	var loopCmd = &cobra.Command{
 		Use:   "loop",
 		Short: "run config file on a interval",
@@ -120,6 +145,7 @@ func main() {
 	rootCmd.AddCommand(versionCmd)
 
 	dopts := DefaultOptions()
+	rootCmd.PersistentFlags().StringP("config", "c", "", "config file")
 	rootCmd.PersistentFlags().StringP("loglevel", "l", dopts.LogLevel, "log level")
 	rootCmd.PersistentFlags().StringP("section", "s", dopts.Section, "section name")
 	rootCmd.PersistentFlags().Int32P("interval", "i", int32(dopts.UpdateInterval), "update interval")

@@ -24,9 +24,11 @@ func ReadOptions(cmd *cobra.Command, args []string) (*Options, error) {
 	opts.LogLevel, _ = cmd.Flags().GetString("loglevel")
 	opts.UpdateInterval, _ = cmd.Flags().GetInt32("interval")
 	opts.Pretend, _ = cmd.Flags().GetBool("pretend")
+	opts.ConfigFile, _ = cmd.Flags().GetString("config")
 	// only defined on some commands
 	opts.Json, _ = cmd.Flags().GetBool("json")
 	opts.Discover, _ = cmd.Flags().GetBool("discover")
+	opts.Fetch, _ = cmd.Flags().GetBool("fetch")
 
 	if opts.Json {
 		cmdStdout = os.Stderr
@@ -35,11 +37,13 @@ func ReadOptions(cmd *cobra.Command, args []string) (*Options, error) {
 	if opts.LogLevel != "" {
 		gologging.SetLogLevel(opts.LogLevel)
 	}
-	// first argument is config file
-	if len(args) > 0 {
-		opts.ConfigFile = args[0]
-	} else {
-		opts.ConfigFile = "repositories.yaml"
+	// config file from -c/--config flag, falling back to first positional arg or default
+	if opts.ConfigFile == "" {
+		if len(args) > 0 {
+			opts.ConfigFile = args[0]
+		} else {
+			opts.ConfigFile = "repositories.yaml"
+		}
 	}
 
 	return opts, nil
@@ -57,6 +61,12 @@ type Options struct {
 
 	// only show the status of each repository, do not modify anything
 	StatusOnly bool
+
+	// only show dirty repositories (uncommitted changes, ahead, or behind upstream)
+	DirtyOnly bool
+
+	// run git fetch before checking upstream ahead/behind status
+	Fetch bool
 
 	// output json instead of a table
 	Json bool
